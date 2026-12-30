@@ -1,7 +1,6 @@
 {
   "name": "@jojoman2024/dsh-release-skill",
   "version": "0.1.0",
-  "private": true,
   "description": "DeepSeek Harness skill: GitHub + npm publish and release automation with on-demand protocol loading.",
   "license": "MIT",
   "files": [
@@ -28,5 +27,17 @@
   },
   "optionalDependencies": {
     "node-pty": "^1.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jojoman2024/dsh-release.git"
+  },
+  "homepage": "https://github.com/jojoman2024/dsh-release#readme",
+  "bugs": {
+    "url": "https://github.com/jojoman2024/dsh-release/issues"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   }
 }
