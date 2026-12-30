@@ -49,10 +49,12 @@ import { generateReleaseNotes } from './lib/notes.mjs'
 import { chooseTargetVersion } from './lib/version-plan.mjs'
 import { buildReleasePlan, performRelease } from './lib/release-core.mjs'
 import { verifyRelease } from './lib/verify.mjs'
+import { applyProxy } from './lib/proxy.mjs'
+import { assertNoPrivacy, assertNoHistoryPrivacy } from './lib/privacy.mjs'
 
-const USAGE = `用法：node scripts/bootstrap.mjs [--repo <目录>] [--owner <GitHub 用户>] [--repo-name <仓库名>]
+const USAGE = `用法：node scripts/bootstrap.mjs [--repo <目录>] [--owner <GitHub 用户>] [--repo-name <仓库名>] [--proxy <url|端口>]
        [--visibility public|private] [--license MIT] [--version X.Y.Z] [--bump patch|minor|major]
-       [--notes "说明"] [--confirm] [--dry-run] [--skip-tests]
+       [--notes "说明"] [--confirm] [--dry-run] [--skip-tests] [--allow-history-privacy]
 
 - 用户首次确认后加 --confirm 才执行（会建 GitHub 仓库、写 package.json、发布 npm、配 Trusted Publisher）。
 - --dry-run 只打印计划，不改任何东西。
@@ -75,6 +77,7 @@ const notesArg = typeof flags.notes === 'string' ? flags.notes : ''
 let repoRoot = path.resolve(flags.repo || process.cwd())
 const foundRoot = findGitRoot(repoRoot)
 if (foundRoot) repoRoot = foundRoot
+applyProxy({ flag: typeof flags.proxy === 'string' ? flags.proxy : null, repoRoot })
 
 const seen = new Set()
 const say = (message) => {
@@ -163,6 +166,10 @@ try {
   if (!npmUser) throw new SkillError('NPM_NOT_AUTHENTICATED', 'npm 未登录；请先完成 npm 登录')
 
   let git = gitState(repoRoot)
+  assertNoPrivacy(repoRoot)
+  if (git.isRepo && git.hasCommits) {
+    assertNoHistoryPrivacy(repoRoot, { allow: boolFlag(flags['allow-history-privacy']) })
+  }
   if (git.isRepo && git.remoteUrl && !git.remote) {
     throw new SkillError('UNSUPPORTED_REMOTE', `origin remote 不是 GitHub 地址：${git.remoteUrl}`)
   }
@@ -190,6 +197,9 @@ try {
   const existingPackage = Boolean(doc)
   if (!pkg.license && !(typeof flags.license === 'string' && flags.license)) {
     throw new SkillError('LICENSE_REQUIRED', 'package.json 缺少 license。请先确认许可证，或加 --license MIT 让我写入 license 并生成 LICENSE。')
+  }
+  if (!git.remote && ghRepoExists(owner, repoName)) {
+    throw new SkillError('REPO_EXISTS', `GitHub 上已存在 ${owner}/${repoName}，但本地没有对应 origin。请确认是否复用已有仓库（手工加 remote）或改名后重跑。`)
   }
 
   const prepared = preparePublishMetadata({

@@ -16,6 +16,8 @@ node <skill-dir>/scripts/preflight.mjs --repo <仓库> --json
 - `workflow.preferred`：应为 `publish.yml`（或用户自定义的 release→npm publish workflow）。
 - `published.latest`：npm 当前最新版本。
 - `release.baselineTag` / `commitsSince` / `suggestedVersion` / `versionError`。
+- `privacy.currentCount`：必须为 0（脚本会以 `PRIVACY_FOUND` 拒绝发布）；`privacy.historyCount > 0` 时脚本只警告——历史已公开，是否重写历史问用户。
+- `proxy`：脚本使用的代理（来自 `--proxy`、环境变量或 `git config http.proxy`）；`null` 表示直连。GitHub 超时/重置时确认已配置代理，如 `git config --global http.proxy http://127.0.0.1:10808`，或命令加 `--proxy http://127.0.0.1:10808`。
 
 如果 `versionError` 是 `NO_BASELINE_TAG`：本地没有 `v*` tag。先尝试 `git fetch --tags origin`（网络失败可重试）；或让用户指定版本号（`--version`）。如果 `NO_NEW_COMMITS`：自上个 tag 以来没有新提交，问用户是否指定版本，或先提交改动。
 
@@ -29,7 +31,7 @@ node <skill-dir>/scripts/preflight.mjs --repo <仓库> --json
 ## 3. 执行
 
 ```powershell
-node <skill-dir>/scripts/release.mjs --repo <仓库> [--version X.Y.Z] [--notes "说明"]
+node <skill-dir>/scripts/release.mjs --repo <仓库> [--version X.Y.Z] [--notes "说明"] [--proxy http://127.0.0.1:10808]
 ```
 
 可选 `--dry-run` 只预览计划（不改文件、不推送、不发布），`--skip-tests` 跳过本地 `npm test`。
@@ -57,6 +59,7 @@ node <skill-dir>/scripts/release.mjs --repo <仓库> [--version X.Y.Z] [--notes 
 | 错误码 | 含义 | 下一步 |
 |---|---|---|
 | `DIRTY_TREE` | 工作区有未提交改动 | 让用户提交或暂存；不要自动提交 |
+| `PRIVACY_FOUND` | 当前文件含本机路径/token/隧道地址等 | 先清理后再发；看 troubleshooting「隐私信息」 |
 | `NO_BASELINE_TAG` | 没有 `v*` tag 基线 | `git fetch --tags origin`，或加 `--version` |
 | `NO_NEW_COMMITS` | 自上个 tag 后没有提交 | 让用户提交，或指定版本 |
 | `VERSION_NOT_GREATER` | 目标版本 ≤ npm 最新版 | 用更高版本 |

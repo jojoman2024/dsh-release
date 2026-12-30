@@ -13,6 +13,18 @@
 - **`GIT_IDENTITY_MISSING`**：Git 缺 `user.name`/`user.email`，先配置。
 - **`NODE_MODULES_NOT_IGNORED`**：没有 `.gitignore` 忽略 `node_modules`，拒绝初始提交；补 `.gitignore` 后再跑。
 
+## 隐私信息
+
+- **`PRIVACY_FOUND`**：当前工作树里有敏感模式（本机用户路径、token、私钥、隧道/中继 URL、`session-<id>`、`TOKEN=...`）。错误里给出文件:行、规则名与**打码后的**样本。用编辑器/Grep 打开对应位置：把 `C:\Users\<name>\...` 换成 `~/.dsh/...` 或 `<home>/...`；隧道/中继地址改成占位符或删掉；token/私钥直接移除并轮换。清理后重跑 `release.mjs`/`bootstrap.mjs`。不要用 `--no-verify` 之类方式绕过（本 skill 没有这种开关）。
+- **`PRIVACY_HISTORY`**：当前文件干净，但最近提交的树里仍有敏感模式（`bootstrap` 默认拒绝，`release` 只警告）。要彻底去除必须重写 Git 历史，例如 `git filter-repo --replace-text replacements.txt`（或 BFG），然后强推并更新 tag。⚠️ 重写会改变全部 commit SHA；如果该版本已发布到 npm，npm 元数据的 `gitHead`/provenance 仍指向旧 SHA，GitHub 上的 tag/Release 需同步更新；已发布的版本不要盲目强推翻新，先停下来评估。只在用户明确同意时才加 `--allow-history-privacy` 保留历史。
+- 隐私扫描范围：已跟踪文件 + 未忽略的未跟踪文件（`bootstrap` 初始提交会包含它们）；历史扫描取最近 100 个提交的树。扫描器不是完整 DLP：发布前仍应快速目检 README/研究笔记/截图等；不要在仓库里写代理地址、个人邮箱或本机绝对路径。
+
+## 代理 / GitHub 连接
+
+- 本机直连 `github.com` 可能超时/被重置，但 `api.github.com` 与 `registry.npmjs.org` 可能正常。脚本解析代理顺序：`--proxy` > `RELEASE_SKILL_PROXY` > `HTTPS_PROXY`/`ALL_PROXY`/`HTTP_PROXY`（大小写） > `git config http.proxy`/`https.proxy`。
+- 一次配置：`git config --global http.proxy http://127.0.0.1:10808` 与 `git config --global https.proxy http://127.0.0.1:10808`；或每次命令加 `--proxy http://127.0.0.1:10808`（也接受只写端口 `10808`）。脚本会把代理写入 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` 供 `git`、`gh`、`npm`、PTY 子进程继承。
+- 若 `curl -x http://127.0.0.1:10808 https://github.com` 正常而 `git push` 仍失败：确认 `git config --get http.proxy` 有值、脚本输出/`preflight` 的 `proxy` 字段有值；必要时用 `--proxy` 显式传。`--proxy` 只对本次命令生效，不修改 git 配置。
+
 ## 工作区 / 版本
 
 - **`DIRTY_TREE`**：有未提交改动。让用户提交或暂存；不自动提交无关文件。`git status --short` 查看列表。

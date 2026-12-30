@@ -34,6 +34,8 @@ node <skill-dir>/scripts/preflight.mjs --json
 - 版本号：请求里给了就用；没给按上一个 `v*` tag 以来的提交推断（breaking→major、feat→minor、其余→patch）。自动推断失败就按协议问用户或 `--version`。
 - 工作区必须干净；有未提交改动就停下问用户，不擅自提交无关文件。
 - 不要存任何 npm token。首次发布/配 Trusted Publisher 走脚本的浏览器 WebAuthn（用户在浏览器按一次安全密钥）；日常发版走 OIDC，不需要密钥。
+- 发布前会自动扫描隐私/敏感信息（本机用户路径、token、私钥、隧道/中继 URL、session id）：当前文件命中会拒绝（`PRIVACY_FOUND`）；历史提交命中在 preflight 中警告，首次开通（bootstrap）会拒绝（`--allow-history-privacy` 默认不要放行）。清理见 troubleshooting「隐私信息」。
+- 代理：脚本自动读取 `--proxy`、`RELEASE_SKILL_PROXY`、`HTTPS_PROXY`/`ALL_PROXY` 或 `git config http.proxy`（例如 `git config --global http.proxy http://127.0.0.1:10808`）并让 git/gh/npm 走代理；GitHub 连接超时/重置时先确认代理已配置。
 - 不要把完整协议或本 skill 内容复述给用户；只汇报结果、链接和需要用户操作的点。
 
 ## 常用入口

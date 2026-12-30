@@ -11,6 +11,8 @@
 - 工作区干净；如果是全新目录且还没有任何提交，脚本会创建初始提交（`.gitignore` 会补 `node_modules/` 等）。
 - 首次发布会两次打开浏览器请用户按安全密钥（一次 `npm publish`、一次 `npm trust github`）；之后发版不再需要。
 - 本脚本使用 skill 依赖里的 npm 12 与 node-pty；若提示依赖缺失，先在 skill 目录运行 `npm install`。
+- **隐私**：脚本会扫描当前文件（含未跟踪且未忽略的文件）与最近 Git 历史；当前文件命中 `PRIVACY_FOUND`、历史命中 `PRIVACY_HISTORY` 都会拒绝。先清理/重写历史；只有明确同意保留已有历史时才加 `--allow-history-privacy`。
+- **代理**：脚本自动读取 `--proxy`、环境变量或 `git config http.proxy`（例如 `git config --global http.proxy http://127.0.0.1:10808`）；GitHub 连接超时/重置时先确认代理。
 
 ## 1. 检查并预览
 
@@ -33,7 +35,7 @@ node <skill-dir>/scripts/bootstrap.mjs --repo <仓库> --dry-run
 - 如果 npm 包名被其他用户占用：停下询问是否换名（例如加 `@<账号>/` 前缀）并同步改名；**不要自动改名**；
 - 如果 GitHub 仓库名已被占用且本地没有对应 remote：停下询问复用还是改名。
 
-有需要改的字段就用标志覆盖：`--repo-name`、`--owner`、`--visibility public|private`、`--license MIT`、`--version X.Y.Z`、`--bump patch|minor|major`、`--notes "..."`。
+有需要改的字段就用标志覆盖：`--repo-name`、`--owner`、`--visibility public|private`、`--license MIT`、`--version X.Y.Z`、`--bump patch|minor|major`、`--notes "..."`、`--proxy <url|端口>`。
 
 ## 3. 执行
 
@@ -68,6 +70,9 @@ node <skill-dir>/scripts/bootstrap.mjs --repo <仓库> --confirm [--repo-name ..
 成功汇报：GitHub 仓库链接、首版/新版本 Release 链接、npm 链接、`publish.yml` 已推送、后续发版无需安全密钥。
 
 失败时按错误码读 `references/troubleshooting.md`。**不要直接重复执行 `bootstrap.mjs`**：可能已经建了仓库 / 发了首版 / 建了 Release / 配了 Trusted Publisher。先检查哪些步骤已完成，再决定是补 workflow、补 trust，还是改走 `release.mjs`。
+
+- `PRIVACY_FOUND`：当前文件命中隐私规则。清理后重跑（见 troubleshooting「隐私信息」）。
+- `PRIVACY_HISTORY`：历史提交树里有本机路径/token/隧道地址等。重写历史后重跑；确实要保留历史才用 `--allow-history-privacy`。
 
 ## 注意
 

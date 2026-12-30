@@ -8,6 +8,13 @@
 - **触发时**：只加载 `SKILL.md` 这个短路由；再按任务只读 `references/` 里对应的一份协议。
 - **机械步骤**：交给 `scripts/` 的脚本，脚本只输出结论/下一步，避免模型每次重拼命令、省 token 也少遗漏。
 
+## Token 占用（实测）
+
+按 DSH 的 4 字符/token 固定启发式估算（会低估 CJK，真实值略高）：
+
+- **空闲**：只有 skill 目录里的一行 `name + description`；description 114 字符，目录条目约 127 字符 ≈ **32 tokens**。不增加工具 schema、不写系统提示词。
+- **调用时**：`SKILL.md` 1624 字符 ≈ **406 tokens**；随后只按需读一份协议：`release.md` ≈ 735、`bootstrap.md` ≈ 860、`verify.md` ≈ 332、`troubleshooting.md` ≈ 1291 tokens。脚本内容默认不进上下文，只在出错排查时才需要打开。
+
 ## 安装
 
 仓库：<https://github.com/jojoman2024/dsh-release>
@@ -120,10 +127,28 @@ tests/                       # node:test 离线测试
 - **DSH 插件检查**：`npm pack` 会校验 `main`/`exports`/`bin`/`dsh.bundle.patch` 等入口都在发布包内；验收时若 `package.json` 有 `dsh` 字段，还会额外比对 tarball 内 `lib/client.js` 与本地一致。构建客户端（如 tsdown）仍需项目自己完成并提交构建产物；脚本不会替你 build。
 - **不存 token**：首次 2FA 用 WebAuthn，后续用 GitHub Actions OIDC + npm Trusted Publisher；CI 里没有 `NPM_TOKEN` / `NODE_AUTH_TOKEN`。
 
+## 隐私与代理
+
+### 隐私门禁
+
+- 发布前（`preflight` / `bootstrap` / `release`）自动扫描：**已跟踪文件 + 未忽略的未跟踪文件**（`bootstrap` 初始提交与脏工作区会把它们带进公开仓库），命中即拒绝（`PRIVACY_FOUND`）；`preflight` 还会检查最近提交的 Git 历史并在历史命中时警告。
+- 规则覆盖：Windows/POSIX 本机用户目录（`C:\Users\<name>`、`/Users/<name>`、`/home/<name>`）、npm/GitHub/API token、私钥头、隧道/中继 URL（`vicp.fun`、`ngrok`、`trycloudflare`、`loca.lt`）、`session-<id>`、`TOKEN=...` 赋值。样本输出会打码，不把命中的密钥回显到日志。
+- 当前文件命中时先清理（替换为 `~/.dsh`、`<user>`、`<tunnel-url>` 等），再重跑。历史命中时：`bootstrap` 默认拒绝（`PRIVACY_HISTORY`），需要重写历史；显式 `--allow-history-privacy` 才会放行（默认不建议）。`release` 只警告，不阻断已有公开历史。
+- 重写历史（`git filter-repo` / BFG）会改变所有 commit SHA；若包已发 npm，要同时评估 tag、GitHub Release 与 npm `gitHead`/provenance 的关联，不要盲目强推已发布版本。
+- 代理地址本身也不要写进仓库：本机代理由 git config 或环境变量/`--proxy` 提供。
+
+### 代理
+
+- 解析顺序：`--proxy <url|端口>` > `RELEASE_SKILL_PROXY` > `HTTPS_PROXY`/`https_proxy`/`ALL_PROXY`/`all_proxy`/`HTTP_PROXY`/`http_proxy` > `git config http.proxy` / `https.proxy`。
+- 解析后脚本设置 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`（大小写都设），`git`、`gh`、`npm`（含 PTY 的首次发布/Trusted Publisher）都会继承；`--proxy 10808` 等价于 `http://127.0.0.1:10808`。
+- 一次配置（推荐）：`git config --global http.proxy http://127.0.0.1:10808`、`git config --global https.proxy http://127.0.0.1:10808`。也可以每次在命令后加 `--proxy http://127.0.0.1:10808`。
+- 直连 npm registry 的元数据 fetch 目前不走该环境变量（该域名通常可直连）；GitHub 的 `git push`、`gh` API 走代理。
+
 ## 验证状态（如实）
 
 - 本次只做**离线 / fixture 验证**，没有用本 skill 触发真实发布；真实端到端会在用户下一次明确说「发版」时首次实战。
-- 本机验证：`npm test`（见下）+ 对 `dsh-team-orchestrator` 的只读 `preflight`（mode=release）、`release.mjs --version 0.1.2 --dry-run`（不改文件）、首次 `bootstrap.mjs --dry-run`（fixture）。
+- 本机验证：`npm test` 35/35（semver / notes / 版本计划 / package 元数据 / workflow 模板 / npm pack / fixture git 仓库的 release plan 与 dry-run / PTY / skill 契约）；对 `dsh-team-orchestrator` 的只读 `preflight`（mode=release）、`verify.mjs`（0.1.1 通过：GitHub Release、Actions、GitHub Actions 发布者、provenance、gitHead、tarball 一致）、`release.mjs --version 0.1.2 --dry-run`（不改文件）、首次 `bootstrap.mjs --dry-run`（fixture）。
+- 已安装到 `~/.dsh/skills/release`（junction），DSH 已发现 `release` skill 并成功通过 `skill` 工具加载。
 - 底层的 GitHub Release → Actions → npm OIDC 流程已经在 `dsh-team-orchestrator` 的 v0.1.1 上实测通过（详见该仓库）；本 skill 封装的是同一套流程。
 
 运行测试：

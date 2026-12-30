@@ -29,16 +29,19 @@ import {
   provenanceOf,
 } from './lib/npm-registry.mjs'
 import { chooseTargetVersion } from './lib/version-plan.mjs'
+import { applyProxy } from './lib/proxy.mjs'
+import { privacyScan } from './lib/privacy.mjs'
 
 const { flags } = parseArgs(process.argv.slice(2))
 if (boolFlag(flags.help)) {
-  console.log('用法：node scripts/preflight.mjs [--repo <目录>] [--json]')
+  console.log('用法：node scripts/preflight.mjs [--repo <目录>] [--proxy <url|端口>] [--json]')
   process.exit(0)
 }
 
 const cwd = path.resolve(flags.repo || process.cwd())
 const repoRoot = findGitRoot(cwd) || cwd
 const out = { ok: true, repoRoot, mode: 'blocked', blockers: [], notes: [] }
+out.proxy = applyProxy({ flag: typeof flags.proxy === 'string' ? flags.proxy : null, repoRoot })
 let pkg = null
 let doc = null
 let latest = null
@@ -77,6 +80,19 @@ try {
   if (!npmUser) out.blockers.push('NPM_NOT_AUTHENTICATED')
   if (git.isRepo && git.hasCommits && !git.clean) out.blockers.push('DIRTY_TREE')
 
+  const privacy = privacyScan(repoRoot, { history: git.isRepo && git.hasCommits })
+  out.privacy = {
+    currentCount: privacy.current.length,
+    current: privacy.current.slice(0, 20),
+    historyCount: privacy.history.hits.length,
+    history: privacy.history.hits.slice(0, 10),
+    historyScannedCommits: privacy.history.scannedCommits,
+  }
+  if (privacy.current.length > 0) out.blockers.push('PRIVACY_FOUND')
+  if (privacy.history.hits.length > 0) {
+    out.notes.push('历史提交里存在本机路径/token/隧道地址等敏感模式：当前文件干净也可能已进入公开历史；要彻底去除需重写历史（见 troubleshooting：隐私信息）')
+  }
+
   if (pkg) {
     let pack = null
     let packError = null
@@ -103,6 +119,7 @@ try {
     }
     if (!pkg.license) out.blockers.push('LICENSE_REQUIRED')
     if (pack && !pack.ok) out.blockers.push('PACK_MISSING_FILES')
+    if (packError) out.blockers.push('PACK_CHECK_FAILED')
 
     try {
       doc = await fetchPackageDoc(pkg.name)
@@ -184,6 +201,7 @@ try {
   }
   if (out.blockers.includes('REGISTRY_UNAVAILABLE')) out.mode = 'blocked'
   if (out.blockers.includes('NPM_NAME_TAKEN')) out.mode = 'blocked'
+  if (out.blockers.includes('PRIVACY_FOUND')) out.mode = 'blocked'
 
   if (out.mode === 'bootstrap') {
     out.notes.push('检测到首次开通或缺少发布配置（GitHub remote / npm 包 / publish workflow / Trusted Publisher 之一）')
@@ -209,6 +227,7 @@ if (boolFlag(flags.json)) {
   if (out.package) console.log(`包：${out.package.name}@${out.package.version}（${out.package.packageManager}${out.package.isDshPlugin ? ' / DSH 插件' : ''}）`)
   if (out.published) console.log(`npm：${out.published.exists ? `已存在 · latest ${out.published.latest}` : '尚未发布'}${out.published.exists ? ` · 维护者=${out.published.ownedByMe}` : ''}`)
   if (out.workflow) console.log(`workflow：${out.workflow.preferred ?? '（无）'}`)
+  if (out.privacy && out.privacy.currentCount > 0) console.log(`隐私：当前文件命中 ${out.privacy.currentCount} 处（需先清理）`)
   if (out.release) console.log(`版本基线：${out.release.baselineTag ?? '（无）'} · 后续提交 ${out.release.commitsSince} · 建议版本 ${out.release.suggestedVersion ?? '（需指定）'}`)
   if (out.release?.versionError) console.log(`版本提示：${out.release.versionError.message}`)
   if (out.error) console.log(`错误：${out.error.code} ${out.error.message}`)

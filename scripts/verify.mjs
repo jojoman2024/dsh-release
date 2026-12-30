@@ -7,14 +7,16 @@ import path from 'node:path'
 import { parseArgs, boolFlag } from './lib/args.mjs'
 import { errorInfo } from './lib/errors.mjs'
 import { verifyRelease } from './lib/verify.mjs'
+import { applyProxy } from './lib/proxy.mjs'
 
 const { flags } = parseArgs(process.argv.slice(2))
 if (boolFlag(flags.help)) {
-  console.log('用法：node scripts/verify.mjs [--version X.Y.Z] [--repo <目录>] [--allow-local-publish] [--no-tarball] [--json]')
+  console.log('用法：node scripts/verify.mjs [--version X.Y.Z] [--repo <目录>] [--proxy <url|端口>] [--allow-local-publish] [--no-tarball] [--json]')
   process.exit(0)
 }
 
 const repoRoot = path.resolve(flags.repo || process.cwd())
+applyProxy({ flag: typeof flags.proxy === 'string' ? flags.proxy : null, repoRoot })
 const allowLocal = boolFlag(flags['allow-local-publish'])
 const json = boolFlag(flags.json)
 

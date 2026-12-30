@@ -5,10 +5,10 @@
 ## 命令
 
 ```powershell
-node <skill-dir>/scripts/verify.mjs --repo <仓库> [--version X.Y.Z] [--json] [--allow-local-publish] [--no-tarball]
+node <skill-dir>/scripts/verify.mjs --repo <仓库> [--version X.Y.Z] [--json] [--proxy <url|端口>] [--allow-local-publish] [--no-tarball]
 ```
 
-- 版本默认取 `package.json` 的 `version`；检查历史版本时传 `--version`。
+- 版本默认取 `package.json` 的 `version`；检查历史版本时传 `--version`，并先把工作区检出到该版本对应的 tag/提交（否则本地 pack 与发布包不一致是预期结果）。
 - 默认要求发布者必须是 GitHub Actions / Trusted Publisher 且有 provenance；**首次本地发布的版本**加 `--allow-local-publish`。
 - `--json` 输出完整结果；`--no-tarball` 跳过下载 tarball 解包比对（网络慢时可用）。
 
