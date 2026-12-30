@@ -156,10 +156,16 @@ export function scanHistory(repoRoot, { maxCommits = 100 } = {}) {
       const match = rest.match(/^(.+?):(\d+):(.*)$/)
       if (!match) continue
       const [, file, lineNumber, text] = match
+      // Broad grep patterns only find candidates; apply the same masked rules
+      // as the current-tree scan so documentation examples (e.g. `C:\Users\<name>`)
+      // and split test fixtures are not false positives.
+      const lineMatches = scanText(text)
+      if (lineMatches.length === 0) continue
       hits.push({
         commit: rev.slice(0, 7),
         file,
         line: Number(lineNumber),
+        rules: [...new Set(lineMatches.map((item) => item.rule))],
         sample: maskPrivacyText(text).trim().slice(0, 160),
       })
       if (hits.length >= 100) return { scannedCommits: revs.length, hits, truncated: true }

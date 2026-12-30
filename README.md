@@ -13,7 +13,7 @@
 按 DSH 的 4 字符/token 固定启发式估算（会低估 CJK，真实值略高）：
 
 - **空闲**：只有 skill 目录里的一行 `name + description`；description 114 字符，目录条目约 127 字符 ≈ **32 tokens**。不增加工具 schema、不写系统提示词。
-- **调用时**：`SKILL.md` 1624 字符 ≈ **406 tokens**；随后只按需读一份协议：`release.md` ≈ 735、`bootstrap.md` ≈ 860、`verify.md` ≈ 332、`troubleshooting.md` ≈ 1291 tokens。脚本内容默认不进上下文，只在出错排查时才需要打开。
+- **调用时**：`SKILL.md` 2007 字符 ≈ **502 tokens**；随后只按需读一份协议：`release.md` ≈ 838、`bootstrap.md` ≈ 973、`verify.md` ≈ 337、`troubleshooting.md` ≈ 1653 tokens。脚本内容默认不进上下文，只在出错排查时才需要打开。
 
 ## 安装
 
@@ -147,7 +147,7 @@ tests/                       # node:test 离线测试
 ## 验证状态（如实）
 
 - 本次只做**离线 / fixture 验证**，没有用本 skill 触发真实发布；真实端到端会在用户下一次明确说「发版」时首次实战。
-- 本机验证：`npm test` 35/35（semver / notes / 版本计划 / package 元数据 / workflow 模板 / npm pack / fixture git 仓库的 release plan 与 dry-run / PTY / skill 契约）；对 `dsh-team-orchestrator` 的只读 `preflight`（mode=release）、`verify.mjs`（0.1.1 通过：GitHub Release、Actions、GitHub Actions 发布者、provenance、gitHead、tarball 一致）、`release.mjs --version 0.1.2 --dry-run`（不改文件）、首次 `bootstrap.mjs --dry-run`（fixture）。
+- 本机验证：`npm test` 41/41（semver / notes / 版本计划 / package 元数据 / workflow 模板 / npm pack / fixture git 仓库的 release plan 与 dry-run / PTY / skill 契约 / 隐私扫描与代理解析）；对 `dsh-team-orchestrator` 的只读 `preflight`（mode=release）、`verify.mjs`（0.1.1 通过：GitHub Release、Actions、GitHub Actions 发布者、provenance、gitHead、tarball 一致）、`release.mjs --version 0.1.2 --dry-run`（不改文件）、首次 `bootstrap.mjs --dry-run`（fixture）。
 - 已安装到 `~/.dsh/skills/release`（junction），DSH 已发现 `release` skill 并成功通过 `skill` 工具加载。
 - 底层的 GitHub Release → Actions → npm OIDC 流程已经在 `dsh-team-orchestrator` 的 v0.1.1 上实测通过（详见该仓库）；本 skill 封装的是同一套流程。
 
