@@ -18,6 +18,16 @@
 ## 安装
 
 仓库：<https://github.com/jojoman2024/dsh-release>
+npm 包：<https://www.npmjs.com/package/@jojoman2024/dsh-release-skill>
+
+从 npm 安装（全局装后再把 skill 链接进 `~/.dsh/skills/release`）：
+
+```powershell
+npm i -g @jojoman2024/dsh-release-skill
+dsh-release-install
+```
+
+或从仓库安装：
 
 ```powershell
 git clone https://github.com/jojoman2024/dsh-release
@@ -147,10 +157,11 @@ tests/                       # node:test 离线测试
 ## 验证状态（如实）
 
 - **日常发版已真实跑通（2026-12-30）**：用 `release.mjs` 发布 `dsh-team-orchestrator@0.1.2`：自动提交版本、推送、创建并发布 GitHub Release v0.1.2、等 Actions 成功、等 npm 出现 0.1.2，并完成验收（发布者 GitHub Actions / Trusted Publisher、provenance 有、tarball 与本地一致）。见该仓库的 v0.1.2 Release/Actions/npm。
-- **首次开通（`bootstrap.mjs`）仍只做离线 / fixture + `--dry-run` + 确认门禁验证**，尚未对真实新仓执行；首次真实开通会在用户要求把新项目发 GitHub/npm 时验证。
-- 本机验证：`npm test` 41/41（semver / notes / 版本计划 / package 元数据 / workflow 模板 / npm pack / fixture git 仓库的 release plan 与 dry-run / PTY / skill 契约 / 隐私扫描与代理解析）；对 `dsh-team-orchestrator` 的只读 `preflight`、`verify.mjs`（0.1.1 通过）、`release.mjs --dry-run`、`bootstrap.mjs --dry-run`（fixture）。
+- **首次开通也已真实跑通（2026-12-30）**：用 `bootstrap.mjs --confirm` 首次发布本 skill 到 npm（`@jojoman2024/dsh-release-skill@0.1.0`）：本地 WebAuthn 首版发布、首版 GitHub Release `v0.1.0`、Trusted Publisher 配置、推送 `.github/workflows/publish.yml`，并完成首版验收（本地发布无 provenance 属正常）。
+- 本机验证：`npm test` 42/42（semver / notes / 版本计划 / package 元数据 / workflow 模板 / npm pack / fixture git 仓库的 release plan 与 dry-run / PTY 与 CLI 退出 / skill 契约 / 隐私扫描与代理解析）；对 `dsh-team-orchestrator` 的只读 `preflight`、`verify.mjs`（0.1.1/0.1.2 通过）、`release.mjs --dry-run`、`bootstrap.mjs --dry-run`（fixture）。
 - 已安装到 `~/.dsh/skills/release`（junction），DSH 已发现 `release` skill 并成功通过 `skill` 工具加载。
 - 底层的 GitHub Release → Actions → npm OIDC 流程已经在 `dsh-team-orchestrator` 的 v0.1.1 上实测通过（详见该仓库）；本 skill 封装的是同一套流程。
+- PTY 回执问题已在 0.1.1 修复：`runInteractiveNpm` 执行完后 CLI 显式退出，新增 `pty-npm` CLI 退出回归测试；此前 0.1.0 的首次开通实际上已完成，只是进程被 node-pty 句柄挂住导致外层没拿到回执。
 - 本次还用隐私扫描清理了 `dsh-team-orchestrator` 的旧 Git 历史（旧的本机用户目录路径与中继地址）：重写后当前文件与历史均 0 命中；同名 tag `v0.1.1` 已更新到重写后的提交。由于 npm 元数据不可改，旧版本 `0.1.0/0.1.1` 的 `gitHead` 仍指向重写前的 commit SHA；`0.1.2` 起与新历史一致。
 
 运行测试：

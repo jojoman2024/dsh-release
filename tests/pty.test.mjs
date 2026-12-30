@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { runInteractiveNpm, stripAnsi, loadNodePty } from '../scripts/lib/pty-npm.mjs'
@@ -26,4 +27,16 @@ test('runInteractiveNpm drives the bundled npm 12 in a pseudo-terminal', async (
   })
   assert.equal(result.exitCode, 0)
   assert.match(result.output, /12\.\d+\.\d+/)
+})
+
+test('pty-npm CLI exits cleanly after a PTY command (receipt is returned)', () => {
+  const result = spawnSync(process.execPath, [path.join(skillRoot, 'scripts', 'pty-npm.mjs'), '--', '--version'], {
+    cwd: skillRoot,
+    encoding: 'utf8',
+    timeout: 30_000,
+  })
+  assert.equal(result.error, undefined, `process error: ${result.error?.message}`)
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /12\.\d+\.\d+/)
+  assert.match(result.stdout, /npm 命令完成/)
 })

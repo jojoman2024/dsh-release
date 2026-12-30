@@ -18,6 +18,7 @@ if (args.length === 0) {
 try {
   await runInteractiveNpm({ args, cwd, label: `npm ${args.join(' ')}` })
   console.log('npm 命令完成')
+  process.exit(0)
 } catch (error) {
   const info = errorInfo(error)
   console.error(`ERROR [${info.code}] ${info.message}`)

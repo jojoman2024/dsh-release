@@ -21,6 +21,9 @@
     "preflight": "node scripts/preflight.mjs",
     "install-skill": "node scripts/install.mjs"
   },
+  "bin": {
+    "dsh-release-install": "scripts/install.mjs"
+  },
   "dependencies": {
     "cross-spawn": "^8.0.0",
     "npm": "^12.2.3"

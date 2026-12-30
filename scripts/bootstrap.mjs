@@ -411,6 +411,9 @@ try {
     console.log(`npm: ${result.npmUrl}`)
     console.log(`发布者: ${result.verification?.npm?.publisher ?? '未知'}${result.verification?.npm?.trustedPublisher ? '（Trusted Publisher）' : ''}`)
   }
+  // PTY-backed npm steps can leave native handles behind; exit explicitly so
+  // the caller always gets the final receipt instead of a hanging process.
+  process.exit(0)
 } catch (error) {
   const info = errorInfo(error)
   console.error(`ERROR [${info.code}] ${info.message}`)

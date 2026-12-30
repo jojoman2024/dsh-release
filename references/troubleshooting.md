@@ -19,6 +19,11 @@
 - **`PRIVACY_HISTORY`**：当前文件干净，但最近提交的树里仍有敏感模式（`bootstrap` 默认拒绝，`release` 只警告）。要彻底去除必须重写 Git 历史，例如 `git filter-repo --replace-text replacements.txt`（或 BFG），然后强推并更新 tag。⚠️ 重写会改变全部 commit SHA；如果该版本已发布到 npm，npm 元数据的 `gitHead`/provenance 仍指向旧 SHA，GitHub 上的 tag/Release 需同步更新；已发布的版本不要盲目强推翻新，先停下来评估。只在用户明确同意时才加 `--allow-history-privacy` 保留历史。
 - 隐私扫描范围：已跟踪文件 + 未忽略的未跟踪文件（`bootstrap` 初始提交会包含它们）；历史扫描取最近 100 个提交的树。扫描器不是完整 DLP：发布前仍应快速目检 README/研究笔记/截图等；不要在仓库里写代理地址、个人邮箱或本机绝对路径。
 
+## PTY 命令完成但脚本不退出 / 没有回执
+
+- 旧版 `bootstrap.mjs` 在 Windows 上跑完 PTY 步骤（首次 `npm publish` / `npm trust`）后可能已经打印结果、但 Node 进程被 node-pty 句柄挂住不退出，于是外层拿不到回执。**先检查实际状态**（`git log`、npm 版本、GitHub Release、workflow 提交），不要直接重跑。
+- 已在 0.1.1 起修复：CLI 在 PTY 步骤结束后显式退出，并在 `tests/pty.test.mjs` 加了 `pty-npm` CLI 退出回归测试。若仍遇到旧版卡住，升级到 0.1.1+。
+
 ## 代理 / GitHub 连接
 
 - 本机直连 `github.com` 可能超时/被重置，但 `api.github.com` 与 `registry.npmjs.org` 可能正常。脚本解析代理顺序：`--proxy` > `RELEASE_SKILL_PROXY` > `HTTPS_PROXY`/`ALL_PROXY`/`HTTP_PROXY`（大小写） > `git config http.proxy`/`https.proxy`。
