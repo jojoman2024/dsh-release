@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "description": "DeepSeek Harness skill: GitHub + npm publish and release automation with on-demand protocol loading.",
+  "license": "MIT",
+  "files": [
+    "SKILL.md",
+    "references",
+    "scripts",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22"

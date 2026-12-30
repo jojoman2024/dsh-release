@@ -146,10 +146,12 @@ tests/                       # node:test 离线测试
 
 ## 验证状态（如实）
 
-- 本次只做**离线 / fixture 验证**，没有用本 skill 触发真实发布；真实端到端会在用户下一次明确说「发版」时首次实战。
-- 本机验证：`npm test` 41/41（semver / notes / 版本计划 / package 元数据 / workflow 模板 / npm pack / fixture git 仓库的 release plan 与 dry-run / PTY / skill 契约 / 隐私扫描与代理解析）；对 `dsh-team-orchestrator` 的只读 `preflight`（mode=release）、`verify.mjs`（0.1.1 通过：GitHub Release、Actions、GitHub Actions 发布者、provenance、gitHead、tarball 一致）、`release.mjs --version 0.1.2 --dry-run`（不改文件）、首次 `bootstrap.mjs --dry-run`（fixture）。
+- **日常发版已真实跑通（2026-12-30）**：用 `release.mjs` 发布 `dsh-team-orchestrator@0.1.2`：自动提交版本、推送、创建并发布 GitHub Release v0.1.2、等 Actions 成功、等 npm 出现 0.1.2，并完成验收（发布者 GitHub Actions / Trusted Publisher、provenance 有、tarball 与本地一致）。见该仓库的 v0.1.2 Release/Actions/npm。
+- **首次开通（`bootstrap.mjs`）仍只做离线 / fixture + `--dry-run` + 确认门禁验证**，尚未对真实新仓执行；首次真实开通会在用户要求把新项目发 GitHub/npm 时验证。
+- 本机验证：`npm test` 41/41（semver / notes / 版本计划 / package 元数据 / workflow 模板 / npm pack / fixture git 仓库的 release plan 与 dry-run / PTY / skill 契约 / 隐私扫描与代理解析）；对 `dsh-team-orchestrator` 的只读 `preflight`、`verify.mjs`（0.1.1 通过）、`release.mjs --dry-run`、`bootstrap.mjs --dry-run`（fixture）。
 - 已安装到 `~/.dsh/skills/release`（junction），DSH 已发现 `release` skill 并成功通过 `skill` 工具加载。
 - 底层的 GitHub Release → Actions → npm OIDC 流程已经在 `dsh-team-orchestrator` 的 v0.1.1 上实测通过（详见该仓库）；本 skill 封装的是同一套流程。
+- 本次还用隐私扫描清理了 `dsh-team-orchestrator` 的旧 Git 历史（旧的本机用户目录路径与中继地址）：重写后当前文件与历史均 0 命中；同名 tag `v0.1.1` 已更新到重写后的提交。由于 npm 元数据不可改，旧版本 `0.1.0/0.1.1` 的 `gitHead` 仍指向重写前的 commit SHA；`0.1.2` 起与新历史一致。
 
 运行测试：
 
