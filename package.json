@@ -1,0 +1,22 @@
+{
+  "name": "@jojoman2024/dsh-release-skill",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DeepSeek Harness skill: GitHub + npm publish and release automation with on-demand protocol loading.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "preflight": "node scripts/preflight.mjs",
+    "install-skill": "node scripts/install.mjs"
+  },
+  "dependencies": {
+    "cross-spawn": "^8.0.0",
+    "npm": "^12.2.3"
+  },
+  "optionalDependencies": {
+    "node-pty": "^1.1.0"
+  }
+}
